@@ -1,0 +1,73 @@
+name: Linux lavender build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UNIXNU_DEVICE: ${{ github.workspace }}/device
+  DEFCONFIG: lavender_defconfig
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out UniXNU
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out UniXNU-Lavender
+        uses: actions/checkout@v4
+        with:
+          repository: Chromitsune/UniXNU-Lavender
+          ref: main
+          path: device
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rust-src
+
+      - name: Install Linux UniXNU toolchain
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sudo python3 scripts/linux/setup-toolchain.py
+
+      - name: Align feeds.toml to Darwin 22.6.0 (lavender)
+        run: |
+          sed -i 's/d8b80295118ef25ac3a784134bcf95cd8e88109f/1b191cb58250d0705d8a51287127505aa4bc0789/; s/23.6.0/22.6.0/; s/xnu-10063.121.3/xnu-8796.101.5/; s/10063.141.1/8797.141.2/g' feeds.toml
+
+      - name: Configure and build kernel
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ./unixnu defconfig "$DEFCONFIG"
+          ./unixnu build kernel
+
+      - name: Build payload
+        env:
+          UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+        run: |
+          ./unixnu build payload
+
+      - name: Upload built lavender outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unixnu-lavender-linux-${{ github.run_attempt }}
+          path: |
+            out/lavender/kernel/kernel.macho
+            out/lavender/payload/payload.img
+            package/Build/Out/AARCH64-DEBUG/UniXNU.efi
+            out/lavender/logs/*.log
+          if-no-files-found: warn
+          retention-days: 7
