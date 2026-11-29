@@ -32,7 +32,7 @@ OUT = ROOT / 'build/libpthread-kernel'
 OUT.mkdir(parents=True, exist_ok=True)
 recipe = ROOT / 'build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/osfmk/DEVELOPMENT/prng_random.o.json'
 if not recipe.is_file():
-    recipe = next(recipe.parent.glob('*.o.json'))
+    recipe = next((ROOT / 'build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837').rglob('*.o.json'))
 record = json.loads(recipe.read_text().strip().rstrip(','))
 sdk = subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'], text=True).strip()
 
