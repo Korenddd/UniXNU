@@ -62,6 +62,24 @@ def rewrite_sources():
     iotext = iolib.read_text()
     if 'IOFreeType(mem, type);' in iotext:
         iolib.write_text(iotext.replace('IOFreeType(mem, type);', 'IOFreeType((type *)mem, type);'))
+    kalloc = XNU / 'osfmk/kern/kalloc.h'
+    ktext = kalloc.read_text()
+    old_kassert = '#define KALLOC_TYPE_ASSERT_COMPATIBLE_POINTER(ptr, type)'
+    if old_kassert in ktext and 'UNIXNU_CPP_VOID_PTR_FIX' not in ktext:
+        ktext = ktext.replace(
+            old_kassert,
+            '/* UNIXNU_CPP_VOID_PTR_FIX */\n'
+            '#ifdef __cplusplus\n'
+            '#define KALLOC_TYPE_ASSERT_COMPATIBLE_POINTER(ptr, type) do { (void)(ptr); } while (0)\n'
+            '#else\n'
+            '#define KALLOC_TYPE_ASSERT_COMPATIBLE_POINTER(ptr, type)',
+            1,
+        )
+        # Close the #ifdef __cplusplus right after the macro's "\" continuation block
+        idx = ktext.index('#define KALLOC_TYPE_ASSERT_COMPATIBLE_POINTER(ptr, type)', ktext.index('#else'))
+        end = ktext.index('\n\n', idx)
+        ktext = ktext[:end] + '\n#endif' + ktext[end:]
+        kalloc.write_text(ktext)
         info('patched bsd/kern/makesyscalls.sh: dropped the \\( escapes mawk keeps')
     for generated in (ROOT / 'build/xnu').rglob('*.c') if (ROOT / 'build/xnu').is_dir() else ():
         if b'\\(sy_call_t' in generated.read_bytes():
