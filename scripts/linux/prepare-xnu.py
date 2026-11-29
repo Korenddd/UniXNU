@@ -130,6 +130,10 @@ def rewrite_sources():
     mrtext = make_rule.read_text()
     if '-MJ $@.json' not in mrtext:
         make_rule.write_text(mrtext.replace('-MD -MF $(@:o=d) -MP', '-MD -MF $(@:o=d) -MP -MJ $@.json'))
+    arm_init = XNU / 'osfmk/arm/arm_init.c'
+    atext = arm_init.read_text()
+    if 'arm64_platform_sleep_hook' not in atext:
+        arm_init.write_text(atext + '\nvoid (*arm64_platform_sleep_hook)(void) = 0;\n')
     (FAKEROOT / 'usr/include').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(HERE / 'TargetConditionals.h', FAKEROOT / 'usr/include/TargetConditionals.h')
 
