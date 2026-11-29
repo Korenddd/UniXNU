@@ -310,6 +310,18 @@ jobs:
             xcodebuild -version | head -n 1
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Upload built lavender outputs
+        if: always() && steps.kernel.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unixnu-${{ steps.check.outputs.board }}-build-${{ github.run_attempt }}
+          path: |
+            ${{ steps.check.outputs.work }}/kernel/kernel.macho
+            ${{ steps.check.outputs.work }}/payload/payload.img
+            package/Build/Out/AARCH64-DEBUG/UniXNU.efi
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Remove proprietary inputs
         if: always()
         run: |
