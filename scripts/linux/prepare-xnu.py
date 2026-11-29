@@ -126,6 +126,10 @@ def rewrite_sources():
         tool.write_text(text)
         info('patched SETUP/kextsymboltool/kextsymboltool.c: lseek() on /dev/null is not a write error')
 
+    make_rule = XNU / 'makedefs/MakeInc.rule'
+    mrtext = make_rule.read_text()
+    if '-MJ $@.json' not in mrtext:
+        make_rule.write_text(mrtext.replace('-MD -MF $(@:o=d) -MP', '-MD -MF $(@:o=d) -MP -MJ $@.json'))
     (FAKEROOT / 'usr/include').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(HERE / 'TargetConditionals.h', FAKEROOT / 'usr/include/TargetConditionals.h')
 
