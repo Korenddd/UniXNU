@@ -80,6 +80,11 @@ def rewrite_sources():
         end = ktext.index('\n\n', idx)
         ktext = ktext[:end] + '\n#endif' + ktext[end:]
         kalloc.write_text(ktext)
+    iorpc = XNU / 'iokit/DriverKit/IORPC.h'
+    rtext = iorpc.read_text()
+    old_iorpc = '\tuint32_t           replySize;\n};'
+    if old_iorpc in rtext and 'kernelContent' not in rtext:
+        iorpc.write_text(rtext.replace(old_iorpc, '\tuint32_t           replySize;\n\tIORPCMessage *     kernelContent;\n};'))
         info('patched bsd/kern/makesyscalls.sh: dropped the \\( escapes mawk keeps')
     for generated in (ROOT / 'build/xnu').rglob('*.c') if (ROOT / 'build/xnu').is_dir() else ():
         if b'\\(sy_call_t' in generated.read_bytes():
