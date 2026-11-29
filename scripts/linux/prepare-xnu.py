@@ -61,7 +61,9 @@ def rewrite_sources():
     iolib = XNU / 'iokit/IOKit/IOLib.h'
     iotext = iolib.read_text()
     if 'IOFreeType(mem, type);' in iotext:
-        iolib.write_text(iotext.replace('IOFreeType(mem, type);', 'IOFreeType((type *)mem, type);'))
+        iolib.write_text(iotext.replace('IOFreeType(mem, type);', '{ type *__unixnu_tmp = (type *)mem; IOFreeType(__unixnu_tmp, type); }'))
+    elif 'IOFreeType((type *)mem, type);' in iotext:
+        iolib.write_text(iotext.replace('IOFreeType((type *)mem, type);', '{ type *__unixnu_tmp = (type *)mem; IOFreeType(__unixnu_tmp, type); }'))
     kalloc = XNU / 'osfmk/kern/kalloc.h'
     ktext = kalloc.read_text()
     old_kassert = '#define KALLOC_TYPE_ASSERT_COMPATIBLE_POINTER(ptr, type)'
