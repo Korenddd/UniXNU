@@ -81,7 +81,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           ./unixnu defconfig "$DEFCONFIG"
-          ./unixnu build kernel
+          ./unixnu build kernel --skip-prelink
 
       - name: Build payload
         env:
