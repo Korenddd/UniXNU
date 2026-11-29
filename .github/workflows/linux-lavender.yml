@@ -67,6 +67,7 @@ jobs:
         run: |
           sed -i 's/d8b80295118ef25ac3a784134bcf95cd8e88109f/1b191cb58250d0705d8a51287127505aa4bc0789/; s/23.6.0/22.6.0/; s/xnu-10063.121.3/xnu-8796.101.5/; s/10063.141.1/8797.141.2/g' feeds.toml
           echo "CONFIG_XNU_BUILD_ARCHIVES=y" >> device/configs/lavender_defconfig
+          sed -i 's|CONFIG_XNU_VERIFIED_ROOT_ARCHIVE=.*|CONFIG_XNU_VERIFIED_ROOT_ARCHIVE=""|' device/configs/lavender_defconfig
           python3 - <<'PY'
           from pathlib import Path
           p = Path('device/board.toml')
