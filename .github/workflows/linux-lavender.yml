@@ -36,9 +36,9 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component rust-src
 
-      - name: Cache Linux UniXNU toolchain
+      - name: Restore Linux UniXNU toolchain cache
         id: cache-toolchain
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: /opt/unixnu-linux
           key: unixnu-linux-toolchain-v1
@@ -55,6 +55,13 @@ jobs:
             sudo cp scripts/linux/xcrun scripts/linux/plutil scripts/linux/codesign /usr/bin/
             sudo chmod +x /usr/bin/xcrun /usr/bin/plutil /usr/bin/codesign
           fi
+
+      - name: Save Linux UniXNU toolchain cache
+        if: always() && steps.cache-toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /opt/unixnu-linux
+          key: unixnu-linux-toolchain-v1
 
       - name: Align feeds.toml to Darwin 22.6.0 (lavender)
         run: |
