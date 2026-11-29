@@ -58,6 +58,10 @@ def rewrite_sources():
     text = script.read_text()
     if '\\(sy_call_t *\\)' in text:
         script.write_text(text.replace('\\(sy_call_t *\\)', '(sy_call_t *)'))
+    iolib = XNU / 'iokit/IOKit/IOLib.h'
+    iotext = iolib.read_text()
+    if 'IOFreeType(mem, type);' in iotext:
+        iolib.write_text(iotext.replace('IOFreeType(mem, type);', 'IOFreeType((type *)mem, type);'))
         info('patched bsd/kern/makesyscalls.sh: dropped the \\( escapes mawk keeps')
     for generated in (ROOT / 'build/xnu').rglob('*.c') if (ROOT / 'build/xnu').is_dir() else ():
         if b'\\(sy_call_t' in generated.read_bytes():
