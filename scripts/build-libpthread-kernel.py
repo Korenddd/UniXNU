@@ -27,6 +27,11 @@ for patch in sorted((ROOT / 'patches/libpthread').glob('*.patch')):
     if subprocess.run(['git', '-C', WORK, 'apply', '--reverse', '--check', patch],
                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         subprocess.run(['git', '-C', WORK, 'apply', patch], check=True)
+kern_support = WORK / 'kern/kern_support.c'
+if kern_support.is_file():
+    kstext = kern_support.read_text()
+    if '#if _PTHREAD_CONFIG_JIT_WRITE_PROTECT' in kstext:
+        kern_support.write_text(kstext.replace('#if _PTHREAD_CONFIG_JIT_WRITE_PROTECT', '#if 0'))
 SOURCE = WORK
 OUT = ROOT / 'build/libpthread-kernel'
 OUT.mkdir(parents=True, exist_ok=True)
