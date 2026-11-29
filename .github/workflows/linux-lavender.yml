@@ -71,7 +71,7 @@ jobs:
           from pathlib import Path
           p = Path('device/board.toml')
           t = p.read_text()
-          t = t.replace('[kernel]\n', '[kernel]\narchives = ["build-corecrypto-14.py", "build-libpthread-kernel.py", "component:ArmDTPlatform", "component:ArmCpu"]\n', 1)
+          t = t.replace('[kernel]\n', '[kernel]\narchives = ["build-corecrypto-14.py --namespace", "build-libpthread-kernel.py", "component:ArmDTPlatform", "component:ArmCpu"]\n', 1)
           t += '\n[components]\ninclude = ["ArmCpu", "ArmDTPlatform"]\n'
           p.write_text(t)
           PY
