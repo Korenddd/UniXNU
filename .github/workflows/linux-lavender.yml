@@ -36,11 +36,25 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component rust-src
 
+      - name: Cache Linux UniXNU toolchain
+        id: cache-toolchain
+        uses: actions/cache@v4
+        with:
+          path: /opt/unixnu-linux
+          key: unixnu-linux-toolchain-v1
+
       - name: Install Linux UniXNU toolchain
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sudo python3 scripts/linux/setup-toolchain.py
+          if [ ! -x /opt/unixnu-linux/llvm/bin/clang ] && [ ! -x /opt/unixnu-linux/bin/clang ]; then
+            sudo python3 scripts/linux/setup-toolchain.py
+          else
+            sudo apt-get update
+            sudo apt-get install -y git patch flex bison bzip2 cpio rsync curl wget ca-certificates tcsh unifdef cmake clang lld mtools build-essential pkg-config ninja-build python3-dev xz-utils libssl-dev zlib1g-dev libbsd-dev uuid-dev llvm-dev libclang-dev device-tree-compiler
+            sudo cp scripts/linux/xcrun scripts/linux/plutil scripts/linux/codesign /usr/bin/
+            sudo chmod +x /usr/bin/xcrun /usr/bin/plutil /usr/bin/codesign
+          fi
 
       - name: Align feeds.toml to Darwin 22.6.0 (lavender)
         run: |
