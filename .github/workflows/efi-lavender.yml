@@ -1,0 +1,82 @@
+name: Linux lavender EFI build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UNIXNU_DEVICE: ${{ github.workspace }}/device
+  DEFCONFIG: lavender_defconfig
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out UniXNU
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out UniXNU-Lavender
+        uses: actions/checkout@v4
+        with:
+          repository: Chromitsune/UniXNU-Lavender
+          ref: main
+          path: device
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore Linux UniXNU toolchain cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /opt/unixnu-linux
+          key: unixnu-linux-toolchain-v1
+
+      - name: Install host deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential uuid-dev iasl nasm python3-dev mtools lld clang
+
+      - name: Configure and fetch edk2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ./unixnu defconfig "$DEFCONFIG"
+          ./unixnu fetch edk2
+
+      - name: Build UniXNU.efi (package)
+        run: |
+          ./unixnu build package
+
+      - name: Build DarwinBoot.efi
+        run: |
+          EDK2_DIR=$(echo out/feeds/edk2-*)
+          make -C "$EDK2_DIR/BaseTools/Source/C" -j"$(nproc)"
+          mkdir -p out/lavender/edk2-conf out/lavender/darwinboot
+          cp "$EDK2_DIR/BaseTools/Conf/target.template" out/lavender/edk2-conf/target.txt
+          cp "$EDK2_DIR/BaseTools/Conf/tools_def.template" out/lavender/edk2-conf/tools_def.txt
+          cp "$EDK2_DIR/BaseTools/Conf/build_rule.template" out/lavender/edk2-conf/build_rule.txt
+          export WORKSPACE="$PWD/out/lavender/darwinboot"
+          export EDK_TOOLS_PATH="$PWD/$EDK2_DIR/BaseTools"
+          export CONF_PATH="$PWD/out/lavender/edk2-conf"
+          export PACKAGES_PATH="$PWD/$EDK2_DIR:$PWD/device/drivers/DarwinBoot"
+          export PYTHON_COMMAND=python3
+          export PATH="$EDK_TOOLS_PATH/BinWrappers/PosixLike:$EDK_TOOLS_PATH/Source/C/bin:$PATH"
+          export CLANG_BIN="/opt/unixnu-linux/llvm/bin/"
+          build -p DarwinBootPkg/DarwinBoot.dsc -a AARCH64 -b RELEASE -t CLANGPDB -n "$(nproc)"
+
+      - name: Upload EFI binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: unixnu-lavender-efi-${{ github.run_attempt }}
+          path: |
+            out/lavender/package/Build/Out/AARCH64-DEBUG/UniXNU.efi
+            out/lavender/darwinboot/Build/DarwinBoot/RELEASE_CLANGPDB/AARCH64/DarwinBoot.efi
+          if-no-files-found: warn
+          retention-days: 7
