@@ -271,6 +271,25 @@ legacy_name = "NativeKeyStoreEvents"
 legacy_outputs = { "build/native-keystore-events/libNativeKeyStoreEvents.a" = "build/apple-key-store-state/libAppleKeyStoreState.a" }
 
 [[component]]
+id = "NativeEmmc"
+kind = "driver"
+function = "Qualcomm SDM660 SDHCI-v5 eMMC block driver"
+scope = "storage"
+repository = ""
+revision = ""
+path = "drivers/NativeEmmc"
+hardware = ["Qualcomm SDM660 sdhci-msm-v5"]
+os_abi = ["ios-16.7.16-20H392"]
+board_dependencies = ["UEFI SdccDxe initialized eMMC"]
+verified_devices = []
+dependencies = []
+source_files = ["NativeEmmc.cpp"]
+runtime_identifiers = ["NativeEmmc", "NativeEmmc.cpp"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "NativeEmmc"]
+outputs = ["build/native-emmc/libNativeEmmc.a"]
+
+[[component]]
 id = "RamBlock"
 repository_id = 1426849698
 kind = "driver"

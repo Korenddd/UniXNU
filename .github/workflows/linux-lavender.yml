@@ -63,16 +63,40 @@ jobs:
           path: /opt/unixnu-linux
           key: unixnu-linux-toolchain-v1
 
-      - name: Align feeds.toml and lavender board/defconfig for archives
+      - name: Align feeds.toml, SDM660 PPI 19, and NativeEmmc archives
         run: |
           sed -i 's/d8b80295118ef25ac3a784134bcf95cd8e88109f/1b191cb58250d0705d8a51287127505aa4bc0789/; s/23.6.0/22.6.0/; s/xnu-10063.121.3/xnu-8796.101.5/; s/10063.141.1/8797.141.2/g' feeds.toml
+          git submodule update --init --depth 1 drivers/ArmCpu
+          python3 - <<'PY'
+          from pathlib import Path
+          arm = Path('drivers/ArmCpu/ArmCpu.cpp')
+          at = arm.read_text()
+          assert 'kVirtualTimerPpi = 27;' in at and '(1U << 27)' in at and '== 27)' in at
+          at = at.replace('kVirtualTimerPpi = 27;', 'kVirtualTimerPpi = 19;', 1)
+          at = at.replace('(1U << 27)', '(1U << 19)', 1)
+          at = at.replace('== 27)', '== 19)', 1)
+          arm.write_text(at)
+          print('Patched ArmCpu.cpp for SDM660 Virtual Timer PPI 19')
+          PY
           echo "CONFIG_XNU_BUILD_ARCHIVES=y" >> device/configs/lavender_defconfig
+          echo "CONFIG_XNU_NATIVE_EMMC=y" >> device/configs/lavender_defconfig
           sed -i 's|CONFIG_XNU_VERIFIED_ROOT_ARCHIVE=.*|CONFIG_XNU_VERIFIED_ROOT_ARCHIVE=""|' device/configs/lavender_defconfig
           python3 - <<'PY'
           from pathlib import Path
           p = Path('device/board.toml')
           t = p.read_text()
-          t = t.replace('[kernel]\n', '[kernel]\narchives = ["build-corecrypto-14.py", "build-corecrypto-14.py --namespace", "build-libpthread-kernel.py", "build-arm-driver.py ArmDTPlatform", "build-arm-driver.py ArmCpu"]\n', 1)
+          archives = (
+              'archives = ['
+              '"build-corecrypto-14.py", '
+              '"build-corecrypto-14.py --namespace", '
+              '"build-libpthread-kernel.py", '
+              '"build-arm-driver.py ArmDTPlatform", '
+              '"build-arm-driver.py ArmCpu", '
+              '"build-arm-driver.py NativeEmmc", '
+              '"build-storage-bindings-20h392.py --component NativeEmmc --directory build/native-emmc"'
+              ']\n'
+          )
+          t = t.replace('[kernel]\n', '[kernel]\n' + archives, 1)
           p.write_text(t)
           PY
 
